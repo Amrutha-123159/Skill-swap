@@ -1,0 +1,246 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill Requests - SkillSwap</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <h2>SkillSwap</h2>
+    <a href="dashboard.html">Dashboard</a>
+</header>
+
+<section class="about">
+
+    <h2>Available Skills</h2>
+    <div id="skillList">Loading skills...</div>
+
+    <h2>My Sent Requests</h2>
+    <div id="sentRequests">Loading requests...</div>
+
+    <h2>Requests Received</h2>
+    <div id="receivedRequests">Loading requests...</div>
+
+</section>
+
+<script>
+const API_URL = "http://127.0.0.1:5000";
+
+const user = JSON.parse(
+    localStorage.getItem("skillswapCurrentUser") || "null"
+);
+
+if (!user) {
+    window.location.href = "login.html";
+}
+
+const skillList = document.getElementById("skillList");
+const sentRequests = document.getElementById("sentRequests");
+const receivedRequests = document.getElementById("receivedRequests");
+
+// LOAD AVAILABLE SKILLS
+async function displaySkills() {
+    try {
+        const response = await fetch(`${API_URL}/skills`);
+        const skills = await response.json();
+
+        skillList.innerHTML = "";
+
+        const otherSkills = skills.filter(
+            skill => skill.user_id !== user.id
+        );
+
+        if (otherSkills.length === 0) {
+            skillList.textContent =
+                "No skills from other students are available yet.";
+            return;
+        }
+
+        otherSkills.forEach(skill => {
+            const card = document.createElement("div");
+            card.className = "about";
+
+            const heading = document.createElement("h3");
+            heading.textContent = skill.skill_name;
+
+            const category = document.createElement("p");
+            category.textContent = "Category: " + skill.category;
+
+            const level = document.createElement("p");
+            level.textContent = "Level: " + skill.level;
+
+            const description = document.createElement("p");
+            description.textContent = skill.description;
+
+            const owner = document.createElement("p");
+            owner.textContent = "Student: " + skill.student_name;
+
+            const button = document.createElement("button");
+            button.className = "btn";
+            button.textContent = "Request to Learn";
+            button.onclick = () => sendRequest(skill.id);
+
+            card.append(
+                heading, category, level,
+                description, owner, button
+            );
+
+            skillList.appendChild(card);
+        });
+
+    } catch (error) {
+        skillList.textContent = "Unable to load skills.";
+    }
+}
+
+
+// SEND REQUEST
+async function sendRequest(skillId) {
+    try {
+        const response = await fetch(`${API_URL}/requests`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                skill_id: skillId,
+                requester_id: user.id
+            })
+        });
+
+        const result = await response.json();
+
+        alert(result.message);
+
+        if (response.ok) {
+            displayRequests();
+        }
+
+    } catch (error) {
+        alert("Cannot connect to backend.");
+    }
+}
+
+
+// DISPLAY SENT AND RECEIVED REQUESTS
+async function displayRequests() {
+    try {
+        const response = await fetch(
+            `${API_URL}/requests/${user.id}`
+        );
+
+        const result = await response.json();
+
+        sentRequests.innerHTML = "";
+        receivedRequests.innerHTML = "";
+
+        if (result.sent.length === 0) {
+            sentRequests.textContent = "No requests sent yet.";
+        }
+
+        result.sent.forEach(request => {
+            const card = document.createElement("div");
+            card.className = "about";
+
+            const heading = document.createElement("h3");
+            heading.textContent = request.skill_name;
+
+            const owner = document.createElement("p");
+            owner.textContent = "Skill Owner: " + request.owner_name;
+
+            const status = document.createElement("p");
+            status.textContent = "Status: " + request.status;
+
+            card.append(heading, owner, status);
+            sentRequests.appendChild(card);
+        });
+
+        if (result.received.length === 0) {
+            receivedRequests.textContent = "No requests received yet.";
+        }
+
+        result.received.forEach(request => {
+            const card = document.createElement("div");
+            card.className = "about";
+
+            const heading = document.createElement("h3");
+            heading.textContent = request.skill_name;
+
+            const requester = document.createElement("p");
+            requester.textContent =
+                "Requested by: " + request.requester_name;
+
+            const status = document.createElement("p");
+            status.textContent = "Status: " + request.status;
+
+            card.append(heading, requester, status);
+
+            if (request.status === "Pending") {
+                const acceptButton = document.createElement("button");
+                acceptButton.className = "btn";
+                acceptButton.textContent = "Accept";
+                acceptButton.onclick = () =>
+                    updateRequest(request.id, "Accepted");
+
+                const rejectButton = document.createElement("button");
+                rejectButton.className = "btn";
+                rejectButton.textContent = "Reject";
+                rejectButton.onclick = () =>
+                    updateRequest(request.id, "Rejected");
+
+                card.append(acceptButton, rejectButton);
+            }
+
+            receivedRequests.appendChild(card);
+        });
+
+    } catch (error) {
+        sentRequests.textContent = "Unable to load requests.";
+        receivedRequests.textContent = "Unable to load requests.";
+    }
+}
+
+
+// ACCEPT OR REJECT REQUEST
+async function updateRequest(requestId, status) {
+    try {
+        const response = await fetch(
+            `${API_URL}/requests/${requestId}`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    owner_id: user.id,
+                    status: status
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        alert(result.message);
+
+        if (response.ok) {
+            displayRequests();
+        }
+
+    } catch (error) {
+        alert("Cannot connect to backend.");
+    }
+}
+
+
+// LOAD PAGE
+displaySkills();
+displayRequests();
+
+</script>
+
+</body>
+</html>

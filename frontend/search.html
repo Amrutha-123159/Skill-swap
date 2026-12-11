@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Skills - SkillSwap</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <h2>SkillSwap</h2>
+    <a href="dashboard.html">Dashboard</a>
+</header>
+
+<section class="about">
+    <h2>Discover Student Skills</h2>
+    <p>Search for skills you want to learn.</p>
+
+    <input type="text" id="searchInput"
+           placeholder="Search Python, Java, Design...">
+
+    <div id="results"></div>
+</section>
+
+<script>
+const user = JSON.parse(
+    localStorage.getItem("skillswapCurrentUser") || "null"
+);
+
+if (!user) {
+    window.location.href = "login.html";
+}
+
+const skills = JSON.parse(
+    localStorage.getItem("skillswapSkills") || "[]"
+);
+
+function displaySkills(filteredSkills) {
+    const results = document.getElementById("results");
+    results.innerHTML = "";
+
+    if (filteredSkills.length === 0) {
+        results.textContent = "No skills found.";
+        return;
+    }
+
+    filteredSkills.forEach(skill => {
+        const card = document.createElement("div");
+        card.className = "about";
+
+        const heading = document.createElement("h3");
+        heading.textContent = skill.name;
+
+        const category = document.createElement("p");
+        category.textContent = "Category: " + skill.category;
+
+        const level = document.createElement("p");
+        level.textContent = "Level: " + skill.level;
+
+        const description = document.createElement("p");
+        description.textContent = skill.description;
+
+        card.append(heading, category, level, description);
+        results.appendChild(card);
+    });
+}
+
+document.getElementById("searchInput")
+.addEventListener("input", function() {
+    const search = this.value.toLowerCase();
+
+    const filtered = skills.filter(skill =>
+        skill.name.toLowerCase().includes(search) ||
+        skill.category.toLowerCase().includes(search)
+    );
+
+    displaySkills(filtered);
+});
+
+displaySkills(skills);
+</script>
+
+</body>
+</html>

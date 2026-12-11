@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SkillSwap</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <h2>SkillSwap</h2>
+
+    <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="skills.html">Explore Skills</a>
+        <a href="requests.html">Requests</a>
+        <a href="profile.html">My Profile</a>
+        <button class="btn" onclick="logout()">Logout</button>
+    </nav>
+</header>
+
+<section class="about">
+    <h1>Welcome to SkillSwap!</h1>
+    <p id="studentName">Loading student details...</p>
+</section>
+
+<section class="features">
+    <h2>Your Student Dashboard</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <h3>My Skills</h3>
+            <p>Share skills you can teach.</p>
+            <a href="skills.html" class="btn">Add Skills</a>
+        </div>
+
+        <div class="card">
+            <h3>Explore Skills</h3>
+            <p>Discover skills offered by students.</p>
+            <a href="skills.html" class="btn">Explore</a>
+        </div>
+
+        <div class="card">
+            <h3>My Requests</h3>
+            <p>Check your skill exchange requests.</p>
+            <a href="requests.html" class="btn">View Requests</a>
+        </div>
+
+        <div class="card">
+            <h3>My Profile</h3>
+            <p>View and update your student details.</p>
+            <a href="profile.html" class="btn">View Profile</a>
+        </div>
+
+    </div>
+</section>
+
+<script src="js/app.js"></script>
+
+</body>
+</html>

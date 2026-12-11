@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Profile - SkillSwap</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <h2>SkillSwap</h2>
+    <a href="dashboard.html">Dashboard</a>
+</header>
+
+<section class="about">
+    <h2>My Student Profile</h2>
+    <p>Tell other students about yourself.</p>
+
+    <form class="auth-form" id="profileForm">
+        <input type="text" id="fullName"
+               placeholder="Full Name" required>
+
+        <input type="text" id="department"
+               placeholder="Department" required>
+
+        <input type="text" id="section"
+               placeholder="Section" required>
+
+        <textarea id="bio"
+                  placeholder="Write a short bio"
+                  required></textarea>
+
+        <input type="text" id="teach"
+               placeholder="Skills I can teach" required>
+
+        <input type="text" id="learn"
+               placeholder="Skills I want to learn" required>
+
+        <button class="btn" type="submit">Save Profile</button>
+        <p id="message"></p>
+    </form>
+</section>
+
+<script>
+const user = JSON.parse(
+    localStorage.getItem("skillswapCurrentUser") || "null"
+);
+
+if (!user) {
+    window.location.href = "login.html";
+}
+
+const savedProfile = JSON.parse(
+    localStorage.getItem("skillswapProfile") || "null"
+);
+
+if (savedProfile) {
+    ["fullName", "department", "section", "bio", "teach", "learn"]
+    .forEach(id => {
+        document.getElementById(id).value = savedProfile[id] || "";
+    });
+}
+
+document.getElementById("profileForm")
+.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const profile = {
+        fullName: document.getElementById("fullName").value,
+        department: document.getElementById("department").value,
+        section: document.getElementById("section").value,
+        bio: document.getElementById("bio").value,
+        teach: document.getElementById("teach").value,
+        learn: document.getElementById("learn").value
+    };
+
+    localStorage.setItem(
+        "skillswapProfile",
+        JSON.stringify(profile)
+    );
+
+    document.getElementById("message").textContent =
+        "Profile saved successfully!";
+});
+</script>
+
+</body>
+</html>

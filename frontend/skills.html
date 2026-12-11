@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skills - SkillSwap</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+    <h2>SkillSwap</h2>
+    <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="requests.html">Requests</a>
+        <a href="profile.html">My Profile</a>
+    </nav>
+</header>
+
+<section class="about">
+
+    <h2>Add Your Skills</h2>
+
+    <form class="auth-form" id="skillForm">
+
+        <input type="text" id="skillName"
+               placeholder="Skill Name (e.g. Python)" required>
+
+        <select id="category" required>
+            <option value="">Select Category</option>
+            <option>Programming</option>
+            <option>Design</option>
+            <option>Communication</option>
+            <option>Other</option>
+        </select>
+
+        <textarea id="description"
+                  placeholder="Describe your skill" required></textarea>
+
+        <select id="level" required>
+            <option value="">Select Level</option>
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+        </select>
+
+        <button class="btn" type="submit">Add Skill</button>
+        <p id="message"></p>
+
+    </form>
+
+    <hr>
+
+    <h2>Search and Filter Skills</h2>
+
+    <input type="text" id="searchInput"
+           placeholder="Search by skill name...">
+
+    <select id="filterCategory">
+        <option value="">All Categories</option>
+        <option>Programming</option>
+        <option>Design</option>
+        <option>Communication</option>
+        <option>Other</option>
+    </select>
+
+    <select id="filterLevel">
+        <option value="">All Levels</option>
+        <option>Beginner</option>
+        <option>Intermediate</option>
+        <option>Advanced</option>
+    </select>
+
+    <button class="btn" type="button" id="clearFilters">
+        Clear Filters
+    </button>
+
+    <hr>
+
+    <h2>Available Skills</h2>
+
+    <p id="resultCount"></p>
+    <div id="skillList"></div>
+
+</section>
+
+<script>
+const API_URL = "http://127.0.0.1:5000";
+
+const user = JSON.parse(
+    localStorage.getItem("skillswapCurrentUser") || "null"
+);
+
+if (!user) {
+    window.location.href = "login.html";
+}
+
+const skillForm = document.getElementById("skillForm");
+const message = document.getElementById("message");
+const skillList = document.getElementById("skillList");
+
+const searchInput = document.getElementById("searchInput");
+const filterCategory = document.getElementById("filterCategory");
+const filterLevel = document.getElementById("filterLevel");
+const resultCount = document.getElementById("resultCount");
+
+let allSkills = [];
+
+// LOAD SKILLS FROM DATABASE
+async function displaySkills() {
+
+    try {
+        const response = await fetch(`${API_URL}/skills`);
+
+        if (!response.ok) {
+            throw new Error("Failed to load skills");
+        }
+
+        allSkills = await response.json();
+        filterSkills();
+
+    } catch (error) {
+        skillList.textContent =
+            "Cannot load skills. Check Flask backend.";
+    }
+}
+
+// SEARCH AND FILTER SKILLS
+function filterSkills() {
+
+    const searchText = searchInput.value.toLowerCase().trim();
+    const selectedCategory = filterCategory.value;
+    const selectedLevel = filterLevel.value;
+
+    const filteredSkills = allSkills.filter(skill => {
+
+        const matchesName =
+            (skill.skill_name || "").toLowerCase().includes(searchText);
+
+        const matchesCategory =
+            !selectedCategory || skill.category === selectedCategory;
+
+        const matchesLevel =
+            !selectedLevel || skill.level === selectedLevel;
+
+        return matchesName && matchesCategory && matchesLevel;
+    });
+
+    skillList.innerHTML = "";
+
+    resultCount.textContent =
+        "Showing " + filteredSkills.length + " skill(s)";
+
+    if (filteredSkills.length === 0) {
+        skillList.textContent = "No matching skills found.";
+        return;
+    }
+
+    filteredSkills.forEach(skill => {
+
+        const card = document.createElement("div");
+        card.className = "about";
+
+        const title = document.createElement("h3");
+        title.textContent = skill.skill_name;
+
+        const category = document.createElement("p");
+        category.textContent = "Category: " + skill.category;
+
+        const level = document.createElement("p");
+        level.textContent =
+            "Level: " + (skill.level || "Not specified");
+
+        const description = document.createElement("p");
+        description.textContent = skill.description;
+
+        const student = document.createElement("p");
+        student.textContent = "Added by: " + skill.student_name;
+
+        card.append(title, category, level, description, student);
+
+        // DELETE BUTTON FOR OWN SKILLS
+        if (String(skill.user_id) === String(user.id)) {
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "btn";
+            deleteButton.type = "button";
+
+            deleteButton.addEventListener("click", function() {
+                deleteSkill(skill.id);
+            });
+
+            card.appendChild(deleteButton);
+
+        }
+
+        skillList.appendChild(card);
+    });
+}
+
+// DELETE SKILL
+async function deleteSkill(skillId) {
+
+    const confirmDelete = confirm(
+        "Are you sure you want to delete this skill?"
+    );
+
+    if (!confirmDelete) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `${API_URL}/skills/${skillId}`,
+            {
+                method: "DELETE",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    user_id: user.id
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (response.ok) {
+
+            alert("Skill deleted successfully!");
+            await displaySkills();
+
+        } else {
+
+            alert(result.message);
+
+        }
+
+    } catch (error) {
+
+        alert("Cannot connect to backend.");
+
+    }
+}
+
+// SEARCH
+searchInput.addEventListener("input", filterSkills);
+
+// CATEGORY FILTER
+filterCategory.addEventListener("change", filterSkills);
+
+// LEVEL FILTER
+filterLevel.addEventListener("change", filterSkills);
+
+// CLEAR FILTERS
+document.getElementById("clearFilters")
+.addEventListener("click", function() {
+
+    searchInput.value = "";
+    filterCategory.value = "";
+    filterLevel.value = "";
+
+    filterSkills();
+});
+
+// ADD SKILL
+skillForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const skill = {
+        user_id: user.id,
+        skill_name: document.getElementById("skillName").value.trim(),
+        category: document.getElementById("category").value,
+        description: document.getElementById("description").value.trim(),
+        level: document.getElementById("level").value
+    };
+
+    message.textContent = "Adding skill...";
+
+    try {
+
+        const response = await fetch(`${API_URL}/skills`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(skill)
+        });
+
+        const result = await response.json();
+        message.textContent = result.message;
+
+        if (response.ok) {
+            skillForm.reset();
+            await displaySkills();
+        }
+
+    } catch (error) {
+        message.textContent = "Cannot connect to backend.";
+    }
+});
+
+// INITIAL LOAD
+displaySkills();
+
+</script>
+
+</body>
+</html>
